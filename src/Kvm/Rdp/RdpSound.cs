@@ -109,19 +109,17 @@ public sealed class RdpSound(KvmManager manager, ushort channelId, Func<byte[], 
         var silentBlocks = 0;
         try
         {
-            while (!token.IsCancellationRequested)
+            // A single attempt: it returns when the capture fails or stops.
+            await manager.AudioStreamer.ConsumePcmAsync(async (pcm, _) =>
             {
-                // Returns when the capture fails or stops (no device, video unplugged...): try again later.
-                await manager.AudioStreamer.ConsumePcmAsync(async (pcm, _) =>
+                silentBlocks = pcm.AsSpan().ContainsAnyExcept((byte)0) ? 0 : silentBlocks + 1;
+                if (silentBlocks <= TrailingSilence && !ClientIsBehind())
                 {
-                    silentBlocks = pcm.AsSpan().ContainsAnyExcept((byte)0) ? 0 : silentBlocks + 1;
-                    if (silentBlocks <= TrailingSilence && !ClientIsBehind())
-                    {
-                        await SendWaveAsync(pcm, token);
-                    }
-                }, token);
-                await Task.Delay(TimeSpan.FromSeconds(5), token);
-            }
+                    await SendWaveAsync(pcm, token);
+                }
+            }, token);
+            token.ThrowIfCancellationRequested();
+            Log.LogWarning("Audio capture stopped: RDP audio is off for {Peer} until it reconnects", peer);
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException)
         {

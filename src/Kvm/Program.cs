@@ -192,11 +192,13 @@ public static class Program
             rdp?.Dispose();
             antiIdle?.Stop();
             manager.StopHotplugPolling();
-            manager.Cleanup();
         });
 
         log.LogInformation("Listening on http://{Bind}:{Port}", config.Bind, config.Port);
         app.Run();
+
+        // Only now: requests that were still open have released their keys through the CH9329 or gadget devices.
+        manager.Cleanup();
         return 0;
     }
 

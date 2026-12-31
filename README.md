@@ -70,6 +70,24 @@ More details in [docs/handbook.md](docs/handbook.md).
 No OTG port? A WCH CH9329 UART-to-USB-HID bridge can emulate the keyboard and mouse instead, and can also
 drive a KVM switch's input selection: see [docs/ch9329.md](docs/ch9329.md).
 
+## Audio device
+
+Audio is captured from the ALSA device `hw:1,0` by default, which may not be your capture dongle. List the
+devices that can record with:
+
+```bash
+arecord -l
+```
+
+For a line such as `card 3: UHD [USB3.0 UHD], device 0: ...`, the card's name is `UHD`:
+
+```bash
+sudo ./kvm -a plughw:CARD=UHD,DEV=0
+```
+
+The name stays the same if the card number changes, and `plughw` converts the sample rate and channel count if
+needed. `arecord` is part of the `alsa-utils` package.
+
 ## Remote Desktop (RDP)
 
 KVM also listens on port 3389, so the server can be controlled with Windows Remote Desktop:

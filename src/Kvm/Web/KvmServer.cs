@@ -24,6 +24,13 @@ public sealed record ServerOptions
 /// <summary>Builds the HTTP/WebSocket server (Kestrel replaces Kemal) with the same routes as the Crystal version.</summary>
 public static class KvmServer
 {
+    /// <summary>
+    /// For requests that last as long as the client stays: also cancelled when the server stops, which would otherwise
+    /// wait for them until its shutdown timeout (30 seconds).
+    /// </summary>
+    private static CancellationTokenSource EndOfRequest(HttpContext ctx) => CancellationTokenSource.CreateLinkedTokenSource(
+        ctx.RequestAborted, ctx.RequestServices.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping);
+
     private static readonly ILogger Log = KvmLog.For("http");
 
     public const string AuthRealm = "Login Required";
@@ -209,7 +216,8 @@ public static class KvmServer
             }
 
             using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
-            await InputSocketHandler.RunAsync(socket, manager, ctx.RequestAborted);
+            using var ending = EndOfRequest(ctx);
+            await InputSocketHandler.RunAsync(socket, manager, ending.Token);
         });
     }
 
@@ -231,7 +239,8 @@ public static class KvmServer
             ctx.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
             try
             {
-                if (!await manager.VideoCapture.StreamToAsync(ctx.Response.Body, ctx.RequestAborted) && !ctx.Response.HasStarted)
+                using var ending = EndOfRequest(ctx);
+                if (!await manager.VideoCapture.StreamToAsync(ctx.Response.Body, ending.Token) && !ctx.Response.HasStarted)
                 {
                     // Capture stopped between the check above and client registration.
                     ctx.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -395,7 +404,8 @@ public static class KvmServer
             ctx.Response.Headers.Pragma = "no-cache";
             ctx.Response.Headers.Expires = "0";
             ctx.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
-            await manager.AudioStreamer.StreamToAsync(ctx.Response.Body, ctx.RequestAborted);
+            using var ending = EndOfRequest(ctx);
+            await manager.AudioStreamer.StreamToAsync(ctx.Response.Body, ending.Token);
         });
     }
 
