@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KVM Mobile KVM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/@picocss/pico@latest/css/pico.min.css">
+    <link rel="stylesheet" href="/mobile/mobile.css">
+    <link rel="stylesheet" href="/video_quality_menu.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        var sidebar = document.getElementById('sidebar');
+        var toggle = document.getElementById('sidebar-toggle');
+        toggle.addEventListener('click', function () {
+          sidebar.classList.toggle('collapsed');
+        });
+        // Theme switcher logic
+        document.querySelectorAll('[data-theme-switcher]').forEach(function(link) {
+          link.addEventListener('click', function(e) {
+            e.preventDefault();
+            var theme = link.getAttribute('data-theme-switcher');
+            if (theme === 'auto') {
+              document.documentElement.removeAttribute('data-theme');
+            } else {
+              document.documentElement.setAttribute('data-theme', theme);
+            }
+          });
+        });
+        });
+    </script>
+    <aside id="sidebar" class="sidebar collapsed" role="complementary" aria-label="Controls">
+      <nav class="container">
+        <h2 style="display: flex; justify-content: space-between; align-items: center;">
+          <span class="material-icons">tune</span> Controls
+          
+        </h2>
+        <details id="section-text" open>
+          <summary><span class="material-icons">text_fields</span> Text Input</summary>
+          <form id="text-input-form" onsubmit="event.preventDefault(); sendText(document.getElementById('text-input').value); document.getElementById('text-input').value = '';">
+            <input type="text" id="text-input" placeholder="Type text to send..." maxlength="200">
+            <button type="submit">Send</button>
+          </form>
+          <button onclick="pasteFromClipboard()"><span class="material-icons">content_paste</span> Paste Clipboard</button>
+        </details>
+        <details id="section-quickkeys">
+          <summary><span class="material-icons">keyboard_alt</span> Quick Keys</summary>
+          <div>
+            <button onclick="sendKey('enter')">Enter</button>
+            <button onclick="sendKey('tab')">Tab</button>
+            <button onclick="sendKey('escape')">Esc</button>
+            <button onclick="sendKey('backspace')">⌫</button>
+            <button onclick="sendKey('delete')">Del</button>
+            <button onclick="sendKey('space')">Space</button>
+          </div>
+        </details>
+        <details id="section-shortcuts">
+          <summary><span class="material-icons">shortcut</span> Shortcuts</summary>
+          <div>
+            <button onclick="sendCombination(['ctrl'], ['c'])">Ctrl+C</button>
+            <button onclick="sendCombination(['ctrl'], ['v'])">Ctrl+V</button>
+            <button onclick="sendCombination(['ctrl'], ['x'])">Ctrl+X</button>
+            <button onclick="sendCombination(['ctrl'], ['z'])">Ctrl+Z</button>
+            <button onclick="sendCombination(['ctrl'], ['a'])">Ctrl+A</button>
+            <button onclick="sendCombination(['alt'], ['tab'])">Alt+Tab</button>
+            <button onclick="pasteFromClipboard()" title="Paste from your clipboard"><span class="material-icons" style="font-size: 0.8em;">content_paste</span> Paste</button>
+          </div>
+        </details>
+        <details id="section-mouse" style="display: none;">
+          <summary><span class="material-icons">mouse</span> Mouse Buttons</summary>
+          <div>
+            <button onclick="sendMouseClick('left')">L Click</button>
+            <button onclick="sendMouseClick('right')">R Click</button>
+            <button onclick="sendMouseClick('middle')">M Click</button>
+          </div>
+        </details>
+        <% if GlobalKVM.manager.ch9329_input_count > 0 %>
+        <details id="section-kvm-input">
+          <summary><span class="material-icons">swap_horiz</span> KVM Input</summary>
+          <div>
+            <% (1..GlobalKVM.manager.ch9329_input_count).each do |slot| %>
+            <button onclick="switchInput(<%= slot %>)">Input <%= slot %></button>
+            <% end %>
+          </div>
+        </details>
+        <% end %>
+        <details id="section-usb" style="display: none;">
+          <summary><span class="material-icons">usb</span> Virtual USB Drive</summary>
+          <div id="usb-image-list">
+            Loading disk images...
+          </div>
+          <button id="detach-usb-btn" style="display:none;"><span class="material-icons">eject</span> Detach</button>
+          <form id="usb-upload-form">
+            <input type="file" id="usb-upload-input" accept=".img,.iso,.bin,.raw,.qcow2,.vhd,.vmdk,.dmg,.img.gz,.img.xz,.img.bz2,.zip,.gz,.xz,.bz2" style="display:none;" required onchange="uploadUsbImage()">
+            <button type="button" id="usb-upload-btn" onclick="document.getElementById('usb-upload-input').click();"><span class="material-icons">upload</span> Upload</button>
+            <progress id="usb-upload-progress" value="0" max="100" style="width:80px;display:none;margin-left:0.5em;"></progress>
+          </form>
+          <div id="usb-upload-status"></div>
+        </details>
+        <details id="section-network" style="display: none;">
+          <summary><span class="material-icons">cable</span> Network (ECM)</summary>
+          <div>
+            <label style="display:flex;align-items:center;gap:0.5em;">
+                <span class="material-icons" id="ethernet-status-icon">cable</span>
+                <span id="ethernet-status-label" style="min-width:4em;">Checking...</span>
+                <input type="checkbox" id="ethernet-switch" name="ethernet-switch" role="switch" class="switch" onchange="setEthernet(this.checked)">
+            </label>
+            <div id="ethernet-ifname" style="margin-top:0.3rem; font-size:0.85em; color:#aaa;"></div>
+          </div>
+        </details>
+        <label style="display:flex;align-items:center;gap:0.5em;margin-bottom:0;">
+            <span class="material-icons" style="font-size: 1.2em;">light_mode</span>
+            <input type="checkbox" id="theme-switch" name="theme-switch" role="switch" class="switch">
+            <span class="material-icons" style="font-size: 1.2em;">dark_mode</span>
+        </label>
+      </nav>
+    </aside>
+    <div id="sidebar-overlay" class="sidebar-overlay collapsed"></div>
+
+    <main role="main" class="main-container">
+      <header class="top-bar">
+          <span id="latency-indicator"><span class="material-icons">speed</span>--ms</span>
+          <span id="fps-indicator"><span class="material-icons">timer</span>FPS:--</span>
+          <span id="keyboard-status"><span class="material-icons">keyboard</span></span>
+          <span id="mouse-status"><span class="material-icons">mouse</span></span>
+          <span id="storage-status"><span class="material-icons">usb</span></span>
+          <span id="ethernet-status-bar"><span class="material-icons">cable</span></span>
+      </header>
+      <div class="video-container">
+          <div class="video-display-wrapper">
+              <img id="videoStream" class="video-stream" src="/video.mjpg" alt="Video Stream"
+                   onload="if(document.getElementById('no-video')){this.style.display='block';document.getElementById('no-video').style.display='none';}"
+                   onerror="if(document.getElementById('no-video')){this.style.display='none';document.getElementById('no-video').style.display='block';}">
+          </div>
+          <div id="no-video" class="no-video" role="status">
+              <img src="/no-video-placeholder.svg" alt="No video device available" style="max-width: 100%; height: auto; max-height: 240px;">
+          </div>
+      </div>
+      <div id="virtualKeyboard" class="on-screen-keyboard">
+          <!-- Keyboard buttons will be rendered here by JavaScript -->
+      </div>
+      <footer class="bottom-bar">
+          <button id="sidebar-toggle" class="control-btn" title="Toggle Controls" aria-label="Toggle sidebar" type="button"><span class="material-icons">menu</span></button>
+          <button id="keyboard-toggle" class="control-btn" title="Toggle Keyboard" aria-label="Toggle keyboard" type="button"><span class="material-icons">keyboard</span></button>
+          <button id="fullscreen-btn" class="control-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen"><span class="material-icons">fullscreen</span></button>
+          <button id="screenshot-btn" class="control-btn" onclick="takeScreenshot()" title="Take Screenshot"><span class="material-icons">photo_camera</span></button>
+          <button id="video-quality-btn" class="control-btn" onclick="showVideoQualityMenu()" title="Video Quality" style="position:relative;"><span class="material-icons">settings</span></button>
+          <div id="video-quality-menu" class="video-quality-menu">
+            <ul id="video-quality-list"></ul>
+          </div>
+      </footer>
+    </main>
+    <script src="/common.js"></script>
+    <script>
+      // Ensure updateStatus is available globally before mobile.js runs
+      window.updateStatus = window.updateStatus || (typeof updateStatus === 'function' ? updateStatus : undefined);
+    </script>
+    <script src="/mobile/mobile.js"></script>
+</body>
+</html>

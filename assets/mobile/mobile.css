@@ -1,0 +1,235 @@
+html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden; /* Prevent scrolling on the main page */
+    font-family: 'Oxanium', sans-serif; /* Use the font from the template */
+}
+
+.main-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%; /* Occupy full window height */
+    width: 100%;
+}
+
+.top-bar, .bottom-bar {
+    background-color: var(--pico-background-color); /* Use Pico background color */
+    padding: var(--pico-spacing);
+    display: flex;
+    align-items: center;
+    justify-content: space-around; /* Distribute items evenly */
+    flex-shrink: 0; /* Prevent shrinking */
+    border-bottom: 1px solid var(--pico-border-color); /* Use Pico border color */
+}
+
+.bottom-bar {
+    border-top: 1px solid var(--pico-border-color); /* Use Pico border color */
+    border-bottom: none; /* Remove bottom border for the footer */
+}
+
+.video-container {
+    flex-grow: 1; /* Video takes up all available space */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden; /* Hide overflow if video is larger than container */
+    background-color: var(--pico-color-black); /* Black background for video area */
+    position: relative; /* Needed for absolute positioning of no-video */
+}
+
+.video-display-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.video-stream {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+    margin: auto;
+}
+
+.on-screen-keyboard {
+    flex-shrink: 0; /* Prevent shrinking */
+    background-color: var(--pico-background-color); /* Use Pico background color */
+    padding: var(--pico-spacing);
+    transition: height 0.3s ease, padding 0.3s ease; /* Smooth collapse transition */
+    overflow: hidden; /* Hide content when collapsed */
+}
+
+.on-screen-keyboard.collapsed {
+    height: 0 !important; /* Collapse height to 0 */
+    padding: 0;
+}
+
+/* Keyboard grid styling */
+.key-row {
+    display: flex; /* Use flex for rows within the grid */
+    justify-content: center;
+    margin-bottom: 5px; /* Small margin between rows */
+}
+
+.key {
+    flex-grow: 1; /* Distribute space evenly among keys in a row */
+    margin: 2px; /* Small margin around each key */
+    padding: 5px 2px; /* Reduced padding */
+    font-size: 0.75em; /* Smaller font size */
+    background-color: var(--pico-secondary-background); /* Semantic color for keys */
+    color: var(--pico-secondary-color);
+    border: 1px solid var(--pico-secondary-border-color);
+    border-radius: var(--pico-border-radius);
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.key:hover {
+    background-color: var(--pico-secondary-hover); /* Semantic hover color */
+}
+
+/* Specific key sizing */
+.key.space {
+    flex-grow: 5; /* Make spacebar wider */
+}
+
+.key.enter {
+    flex-grow: 2;
+}
+
+.key.backspace {
+    flex-grow: 2;
+}
+
+.key.tab {
+    flex-grow: 1.5;
+}
+
+/* Modifier key active state */
+.key.modifier.active {
+    background-color: var(--pico-color-indigo-500); /* Highlight active modifiers */
+    color: var(--pico-color-white);
+    border-color: var(--pico-color-indigo-700);
+}
+
+/* Control buttons in bottom bar */
+.control-btn {
+    background-color: var(--pico-primary-background);
+    color: var(--pico-primary-color);
+    border: 1px solid var(--pico-primary-border-color);
+    border-radius: var(--pico-border-radius);
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    display: flex; /* Use flexbox for internal alignment */
+    align-items: center; /* Center items vertically */
+    justify-content: center; /* Center items horizontally */
+    margin-bottom: 0; /* Ensure no bottom margin */
+}
+
+.control-btn:hover {
+    background-color: var(--pico-primary-hover);
+}
+
+/* Mobile no-video overlay */
+.video-container .no-video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #aaa;
+    font-size: 1em;
+    background: rgba(0, 0, 0, 0.1);
+    z-index: 1;
+}
+
+/* Material Icons styling */
+.material-icons {
+    font-family: 'Material Icons', sans-serif;
+    font-size: 1.2em;
+    vertical-align: middle;
+    line-height: 1; /* Ensure consistent line height for icons */
+}
+
+.top-bar span .material-icons {
+    color: #ef4444; /* Default to red (inactive) */
+}
+
+.top-bar span.active .material-icons {
+    color: #4ade80; /* Green when active */
+}
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 80%; /* Adjust as needed for mobile */
+    max-width: 320px; /* Max width for larger screens */
+    height: 100%;
+    background-color: var(--pico-background-color); /* Use Pico background color */
+    box-shadow: -4px 0 10px rgba(0, 0, 0, 0.3);
+    transform: translateX(100%); /* Hidden by default */
+    transition: transform 0.3s ease-in-out;
+    z-index: 1000; /* Above main content */
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar.collapsed {
+    transform: translateX(100%);
+}
+
+.sidebar-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent overlay */
+    z-index: 999; /* Below sidebar, above main content */
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+}
+
+.sidebar-overlay.collapsed {
+    opacity: 0;
+    visibility: hidden;
+}
+
+/* When sidebar is NOT collapsed */
+.sidebar:not(.collapsed) {
+    transform: translateX(0);
+}
+
+.sidebar-overlay:not(.collapsed) {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Ensure sidebar content scrolls */
+.sidebar nav {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: var(--pico-spacing);
+}
+
+/* Adjust sidebar close button for overlay */
+.sidebar #sidebar-close {
+    position: absolute;
+    top: var(--pico-spacing);
+    right: var(--pico-spacing);
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--pico-color); /* Use Pico text color */
+    z-index: 1001;
+}

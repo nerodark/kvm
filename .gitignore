@@ -1,0 +1,9 @@
+/bin/
+**/bin/
+**/obj/
+artifacts/
+disk-images/
+kvm-rdp.pfx
+*.user
+.vs/
+TestResults/
