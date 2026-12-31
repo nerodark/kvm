@@ -177,7 +177,7 @@ public static class Program
         });
 
         RdpServer? rdp = null;
-        if (!config.DisableRdp)
+        if (config.EnableRdp)
         {
             rdp = new RdpServer(manager, new RdpServerOptions { Bind = config.Bind, Port = config.RdpPort, User = user, Password = pass });
             if (!rdp.Start())

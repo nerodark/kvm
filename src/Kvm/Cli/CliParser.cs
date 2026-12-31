@@ -22,7 +22,7 @@ public sealed record CliOptions
     public string Ch9329KeySequence { get; init; } = string.Empty;
     public string Ch9329InputCount { get; init; } = "0";
     public string RdpPort { get; init; } = "3389";
-    public bool DisableRdp { get; init; }
+    public bool EnableRdp { get; init; }
 
     public bool AutoDetect => string.IsNullOrEmpty(Device) || Device == "auto-detect";
 }
@@ -48,7 +48,7 @@ public sealed record KvmConfig(
     string Ch9329KeySequence = "",
     int Ch9329InputCount = 0,
     int RdpPort = 3389,
-    bool DisableRdp = false);
+    bool EnableRdp = false);
 
 public sealed record CliParseResult(CliOptions? Options, string? Output, int ExitCode)
 {
@@ -81,7 +81,7 @@ public static partial class CliParser
           --ch9329-kvm-input-key-sequence=SEQ  KVM input switch key sequence; "#" is the input slot
           --ch9329-kvm-input-count=COUNT       Number of KVM inputs to expose in the UI
           --rdp-port=PORT                    RDP server port (mstsc / any RDP client) [default: 3389]
-          --disable-rdp                      Disable the RDP server
+          --enable-rdp                       Enable the RDP server (disabled by default)
           -h, --help                         Show this help
           --version                          Show version
 
@@ -123,7 +123,7 @@ public static partial class CliParser
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.Ordinal)
     {
-        "--disable-mouse", "--disable-ethernet", "--disable-mass-storage", "--anti-idle", "--help", "--version", "--disable-rdp",
+        "--disable-mouse", "--disable-ethernet", "--disable-mass-storage", "--anti-idle", "--help", "--version", "--enable-rdp",
     };
 
     public static CliParseResult Parse(IReadOnlyList<string> args, string version)
@@ -223,7 +223,7 @@ public static partial class CliParser
             Ch9329KeySequence = values.GetValueOrDefault("--ch9329-kvm-input-key-sequence", options.Ch9329KeySequence),
             Ch9329InputCount = values.GetValueOrDefault("--ch9329-kvm-input-count", options.Ch9329InputCount),
             RdpPort = values.GetValueOrDefault("--rdp-port", options.RdpPort),
-            DisableRdp = flags.Contains("--disable-rdp"),
+            EnableRdp = flags.Contains("--enable-rdp"),
         };
         return new CliParseResult(options, null, 0);
 
@@ -342,6 +342,6 @@ public static partial class CliParser
             options.Ch9329KeySequence,
             inputCount,
             rdpPort,
-            options.DisableRdp);
+            options.EnableRdp);
     }
 }

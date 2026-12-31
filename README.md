@@ -90,10 +90,10 @@ needed. `arecord` is part of the `alsa-utils` package.
 
 ## Remote Desktop (RDP)
 
-KVM also listens on port 3389, so the server can be controlled with Windows Remote Desktop:
+With `--enable-rdp`, KVM also listens on port 3389, so the server can be controlled with Windows Remote Desktop:
 
 ```bash
-sudo KVM_USER=admin KVM_PASSWORD=secret ./kvm        # then: mstsc /v:<address of the KVM>
+sudo KVM_USER=admin KVM_PASSWORD=secret ./kvm --enable-rdp  # then: mstsc /v:<address of the KVM>
 ```
 
 * **Authentication**: when `KVM_USER` and `KVM_PASSWORD` are set, the RDP client must sign in with them
@@ -105,7 +105,7 @@ sudo KVM_USER=admin KVM_PASSWORD=secret ./kvm        # then: mstsc /v:<address o
   screen that change are sent, with RemoteFX; frames are skipped, not queued, when the network is too slow. Clients
   without RemoteFX get a lossless codec that needs more bandwidth.
 * **Audio**: the captured sound is sent as PCM (1.5 Mbit/s); choose *Do not play* in the client on a slow link.
-* **Options**: `--rdp-port=PORT` changes the port, `--disable-rdp` turns the RDP server off, and `LOG_LEVEL=debug`
+* **Options**: `--rdp-port=PORT` changes the port, `--enable-rdp` turns the RDP server on (it is off by default), and `LOG_LEVEL=debug`
   logs the frame rate, throughput and encoding time every 5 seconds.
 
 ## Keyboard input and layouts
